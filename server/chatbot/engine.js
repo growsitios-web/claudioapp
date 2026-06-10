@@ -1,4 +1,19 @@
 const { searchPromotions, cleanModelName, parsePrice, PLAN_GROUPS } = require('./search');
+const { notifyNewLead } = require('../services/webhooks');
+const fs = require('fs');
+const path = require('path');
+
+const WORKFLOW_PATH = path.join(__dirname, '..', 'workflows', 'default.json');
+let workflow = {};
+function loadWorkflow() {
+  try {
+    workflow = JSON.parse(fs.readFileSync(WORKFLOW_PATH, 'utf8'));
+  } catch (err) {
+    console.error('Error loading workflow:', err.message);
+    workflow = {};
+  }
+}
+loadWorkflow();
 
 class BotEngine {
   constructor(chatId, onMessage, db) {
@@ -76,12 +91,37 @@ class BotEngine {
     });
   }
 
+  async playNode(nodeName, params = {}) {
+    const node = workflow[nodeName];
+    if (!node) return;
+    
+    if (node.step) this.updateChat('current_step', node.step);
+
+    let messages = node.messages || [];
+    if (params.clientType === 'primera_vez' && node.messages_primera_vez) {
+      messages = messages.concat(node.messages_primera_vez);
+    }
+    if (node.messages_after) {
+      messages = messages.concat(node.messages_after);
+    }
+
+    for (const msg of messages) {
+      if (msg.delay) await this._timer(msg.delay);
+      let text = msg.text;
+      for (const [k, v] of Object.entries(params)) {
+        text = text.replace(`{${k}}`, v);
+      }
+      this.addBotMessage(text);
+    }
+    
+    if (node.options) {
+      this.renderOptions(node.options);
+    }
+  }
+
   async start() {
     this._enqueue(async () => {
-      this.addBotMessage('¡Bienvenido/a!<br>Te escribe <b>CLAUDIO</b>, asistente de Efraín II Cárdenas Gracia.<br><a href=\'https://expertotelcel.com\' target=\'_blank\'>expertotelcel.com</a><br>Efraín tiene más de 16 años sirviendo a sus clientes en plan de renta mensual. ¡Gracias por tu contacto!');
-      await this._timer(2500);
-      this.addBotMessage('Tenme paciencia, tengo pocos días que me acaban de implementar y es normal que tenga errores, Efraín te dará la información correcta. Lo que si te confirmo es que todos los días me estoy reinventando y cada vez seré más experto en todo lo de Telcel.');
-      await this._timer(2000);
+      await this.playNode('start');
       this.stepWelcome();
     });
   }
@@ -96,7 +136,7 @@ class BotEngine {
         case 'go_promotions': return this.stepPromotions();
         case 'wait_efrain': return this.stepWaitEfrain();
         case 'wait_only':
-          this.addBotMessage('¡Perfecto! Efraín te atenderá pronto.');
+          this.addBotMessage('¡Perfecto! El Experto te atenderá pronto.');
           this.updateChat('status', 'awaiting_agent');
           return;
         case 'type_primera_vez':
@@ -125,69 +165,41 @@ class BotEngine {
           this.awaitingSearch = true;
           this.requestTextInput('Escribe marca o modelo...');
           return;
-        case 'budget_low':
-        case 'budget_medium':
-        case 'budget_high':
-          return this.showPlansForBudget(action);
-        case 'budget_again':
-          this.renderOptions([
-            { label: 'Menos de $500', action: 'budget_low' },
-            { label: 'De $500 a $800', action: 'budget_medium' },
-            { label: 'Más de $800 (Premium)', action: 'budget_high' },
-          ]);
-          return;
         case 'request_efrain':
-          this.addBotMessage('¡Excelente! En cuanto Efraín esté disponible, revisará este chat y te enviará la cotización definitiva. ¡Gracias por contactarnos!');
+          this.addBotMessage('¡Excelente! En cuanto el Experto esté disponible, revisará este chat y te enviará la cotización definitiva. ¡Gracias por contactarnos!');
           this.updateChat('status', 'awaiting_agent');
           return;
+        case 'whatsapp_efrain':
+          return this.playNode('whatsapp_efrain');
         default:
+          // Handle pick_model_N actions (where N is the index in currentResults)
+          if (typeof action === 'string' && action.startsWith('pick_model_')) {
+            const idx = parseInt(action.slice('pick_model_'.length), 10);
+            if (!isNaN(idx)) return this.showModelDetail(idx);
+          }
           this.handleUnknown();
       }
     });
   }
 
   stepWelcome() {
-    this.updateChat('current_step', 2);
-    this.addBotMessage('¿Es la primera vez que me contactas o ya tenemos un chat activo?');
-    this.renderOptions([
-      { label: 'Primera vez', action: 'first_time' },
-      { label: 'Ya hay un chat activo', action: 'existing_chat' },
-    ]);
+    this.playNode('welcome');
   }
 
   stepExistingChat() {
-    this.updateChat('current_step', 3);
-    this.addBotMessage('¿Quieres que yo te siga atendiendo o prefieres que Efraín te atienda?');
-    this.renderOptions([
-      { label: 'Sígueme atendiendo', action: 'go_promotions' },
-      { label: 'Espero a Efraín', action: 'wait_efrain' },
-    ]);
+    this.playNode('existing_chat');
   }
 
   stepWaitEfrain() {
-    this.addBotMessage('Por el momento, si gustas, ¿te puedo ir platicando de promociones?');
-    this.renderOptions([
-      { label: 'Sí, platícame', action: 'go_promotions' },
-      { label: 'No, esperaré', action: 'wait_only' },
-    ]);
+    this.playNode('wait_efrain');
   }
 
   stepFirstTimeMenu() {
-    this.updateChat('current_step', 4);
-    this.addBotMessage('¿En qué te puedo ayudar hoy?');
-    this.renderOptions([
-      { label: 'Quiero un equipo con plan (Primera vez)', action: 'type_primera_vez' },
-      { label: 'Actualizar mi plan (Renovación)', action: 'type_renovacion' },
-      { label: 'Línea adicional', action: 'type_adicional' },
-      { label: 'Portabilidad', action: 'type_portabilidad' },
-      { label: 'Necesito tu ayuda', action: 'type_ayuda' },
-      { label: 'Quiero platicar con alguien', action: 'type_platicar' },
-    ]);
+    this.playNode('first_time');
   }
 
   stepCaptureLead() {
-    this.updateChat('current_step', 5);
-    this.addBotMessage('¡Excelente! Con gusto te ayudo a encontrar el plan y equipo perfecto.<br>Para darte seguimiento personalizado, necesito tu nombre y correo electrónico.<br>*(No avanzo sin estos datos — son para que Efraín pueda darte atención completa)*');
+    this.playNode('capture_lead');
     const s = this.getState();
     this.addBotMessage(JSON.stringify({ type: 'lead_form', name: s.name, email: s.email }));
   }
@@ -201,6 +213,13 @@ class BotEngine {
       }
       this.updateChat('user_name', name);
       this.updateChat('user_email', email);
+      this.db.run('INSERT INTO leads (chat_id, name, email, source) VALUES (?, ?, ?, ?)', [this.chatId, name, email, 'chat']);
+      require('../db').saveDb();
+      notifyNewLead({ name, email, chatId: this.chatId, source: 'chat' });
+      // Broadcast updated user info to all open admin dashboards so the header refreshes live
+      if (this.adminNsp) {
+        try { this.adminNsp.emit('chat:user_updated', { chatId: this.chatId, user_name: name, user_email: email }); } catch (e) {}
+      }
       this.updateChat('current_step', 6);
       this.addBotMessage(`Perfecto, déjame confirmar.<br>Nombre: <b>${name}</b><br>Correo: <b>${email}</b><br>¿Son correctos tus datos?`);
       this.renderOptions([
@@ -211,110 +230,101 @@ class BotEngine {
   }
 
   async stepConfirmLead() {
-    this.updateChat('current_step', 7);
     const s = this.getState();
-    this.addBotMessage(`¡Listo! Te acabo de enviar un correo a ${s.email}<br>Por favor contesta ese correo para continuar — es rápido y muy importante.<br><br>¿Por qué? Así puedo:<br>- Avisarte cuando Efraín esté disponible.<br>- Enviarte promociones.<br>- Retomar la conversación.<br>*(¡Revisa tu spam por si acaso!)*`);
-
-    await this._timer(3000);
-    if (s.clientType === 'primera_vez') {
-      this.addBotMessage('Al ser la primera vez que contratas un plan Telcel, es normal que al principio autorice poco crédito, con el tiempo y pagos puntuales te dará más financiamiento.');
-    }
-    await this._timer(1500);
-    this.addBotMessage('Por el momento, si gustas te puedo cotizar promociones, teniendo en cuenta que solo es información no confirmada. Efraín te confirma números exactos accediendo al sistema.');
-    await this._timer(2000);
+    await this.playNode('confirm_lead', { email: s.email, clientType: s.clientType });
     this.stepPromotions();
   }
 
   async stepPromotions() {
-    this.updateChat('current_step', 8);
-    this.addBotMessage('Te invito a mis canales:<br>- <a href=\'https://chat.whatsapp.com/FQltBoPducG3aMLyadGU3g\' target=\'_blank\'>Grupo de WhatsApp (766+ miembros)</a><br>- <a href=\'https://whatsapp.com/channel/0029VaGm9Y14dTnGvkjVLl2a\' target=\'_blank\'>Canal WhatsApp</a><br>- <a href=\'https://t.me/expertotelcelfans\' target=\'_blank\'>Grupo Telegram</a>');
-
-    await this._timer(3000);
-    this.addBotMessage('Te comparto 2 opciones para ver TODAS las promociones:<br>1. <b>WEB:</b> <a href=\'https://expertotelcel.com/tabladepromociones/\' target=\'_blank\'>expertotelcel.com</a><br>2. <b>HTML:</b> <a href=\'https://claudio.efrain-e3e.workers.dev/promatablas\' target=\'_blank\'>Versión HTML</a>');
-    await this._timer(2500);
-    this.addBotMessage('¿Te interesa un modelo en especial, marca o presupuesto? Selecciona una de estas opciones o escribe lo que buscas:');
-    this.renderOptions([
-      { label: 'Apple / iPhone', action: 'search_apple' },
-      { label: 'Samsung', action: 'search_samsung' },
-      { label: 'Motorola', action: 'search_motorola' },
-      { label: 'Xiaomi', action: 'search_xiaomi' },
-      { label: 'Honor', action: 'search_honor' },
-      { label: 'Escribir otro...', action: 'custom_search' },
-    ]);
+    this.playNode('promotions');
   }
 
   async doSearch(query) {
     this.currentQuery = query;
-    const results = searchPromotions(this.promotions, query);
+    const results = searchPromotions(this.promotions, query, 5);
 
     if (!results.length) {
-      this.addBotMessage(`No encontré "${query}" en la tabla actual. Intenta con otra marca (ej. OPPO, XIAOMI).`);
+      this.addBotMessage(`No encontré "${query}" en la tabla actual. Intenta con otra marca o modelo (ej. iPhone 15, Xiaomi Redmi).`);
       this.awaitingSearch = true;
       this.requestTextInput('Buscar otro...');
       return;
     }
 
     this.currentResults = results;
-    let html = `Encontré estos modelos para "<b>${query}</b>" (ordenados por novedad):<br><br>`;
-    results.forEach(item => {
-      const prepago = parsePrice(item.PREPAGO);
-      const t = prepago === 0 ? 'Promoción Especial' : `$${prepago.toLocaleString('es-MX')}`;
-      html += `• <b>${cleanModelName(item.MODELO)}</b><br><span style="font-size:0.85rem;color:#555;">Precio en Telcel prepago: ${t}</span><br><br>`;
-    });
-    html += '¿Te gustaría ver el financiamiento en planes (principales planes Libre y Ultra)? Para calcularte cómo quedaría, <b>¿aproximadamente de cuánto es tu presupuesto al mes?</b>';
+    let html = `Te muestro <b>${results.length}</b> opciones para "<b>${query}</b>" (ordenadas por novedad).<br>Toca el equipo que te interese para ver el financiamiento en planes Telcel Libre:`;
     this.addBotMessage(html);
-    await this._timer(1500);
-    this.renderOptions([
-      { label: 'Menos de $500', action: 'budget_low' },
-      { label: 'De $500 a $800', action: 'budget_medium' },
-      { label: 'Más de $800 (Premium)', action: 'budget_high' },
-    ]);
-  }
 
-  async showPlansForBudget(budget) {
-    const key = budget === 'budget_low' ? 'low' : budget === 'budget_medium' ? 'medium' : 'high';
-    const planes = PLAN_GROUPS[key];
+    await this._timer(800);
 
-    let html = `Mostrando planes para <b>${this.currentQuery}</b> en el rango seleccionado:<br><br>`;
-    this.currentResults.forEach(item => {
+    // Render up to 5 model options + "escribir otro"
+    const options = results.map((item, idx) => {
       const modelo = cleanModelName(item.MODELO);
       const prepago = parsePrice(item.PREPAGO);
-      html += `<div style="border:1px solid #ddd;border-radius:8px;padding:10px;margin-bottom:10px;"><h3 style="margin:0 0 8px 0;">${modelo}</h3>`;
-      let count = 0;
-      planes.forEach(plan => {
-        if (item[plan.col] && String(item[plan.col]).trim() !== '') {
-          count++;
-          const pv = String(item[plan.col]).trim().toUpperCase();
-          const pp = parsePrice(item[plan.col]);
-          let label = '';
-          if (pp === 0 || pv === 'INCLUIDO' || pv === '0' || pv === '$0') {
-            label = `<b>${plan.nombre}:</b> Equipo <span style="color:green;font-weight:bold;">INCLUIDO</span> (Sin costo inicial).`;
-          } else {
-            const m = pp / 24;
-            const d = prepago > 0 ? prepago - pp : 0;
-            const tag = prepago > 0 ? (d >= 0 ? `<span style="color:green">A favor: $${d.toLocaleString('es-MX')}</span>` : `<span style="color:red">Sobreprecio: $${Math.abs(d).toLocaleString('es-MX')}</span>`) : `<span style="color:#00a4e4">Combo</span>`;
-            label = `<b>${plan.nombre}:</b><br>Pago Inicial: $${pp.toLocaleString('es-MX')} (${tag})<br>Financiamiento: $${m.toLocaleString('es-MX', { maximumFractionDigits: 2 })} x 24 meses.`;
-          }
-          html += `<p style="font-size:0.8rem;margin-top:8px;border-bottom:1px solid #eee;padding-bottom:5px;">${label}</p>`;
-        }
-      });
-      if (!count) html += '<p style="font-size:0.8rem;color:#888;">No hay promociones en este rango.</p>';
-      html += '</div>';
+      const priceTxt = prepago === 0 ? 'Especial' : `$${prepago.toLocaleString('es-MX')}`;
+      return { label: `${modelo} — ${priceTxt}`, action: `pick_model_${idx}` };
     });
-    html += '<br><p><i>Cotización tentativa. Efraín confirma accediendo al sistema.</i></p>';
+    options.push({ label: 'Escribir otro modelo', action: 'custom_search' });
+    this.renderOptions(options);
+  }
+
+  async showModelDetail(idx) {
+    const item = this.currentResults[idx];
+    if (!item) {
+      this.addBotMessage('No pude encontrar ese equipo. Intentá buscar otro.');
+      return this.stepPromotions();
+    }
+
+    this.currentModel = item;
+    const modelo = cleanModelName(item.MODELO);
+    const prepago = parsePrice(item.PREPAGO);
+
+    // Show all plan groups (LIBRE 2-12, ILIMITADO, VIP) for this model
+    const allPlans = [
+      ...PLAN_GROUPS.low,
+      ...PLAN_GROUPS.medium,
+      ...PLAN_GROUPS.high,
+    ];
+
+    let html = `<div style="border:1px solid #1e3a5f;border-radius:10px;padding:14px;margin-bottom:8px;background:#0a192f;">`;
+    html += `<h3 style="margin:0 0 10px 0;color:#3b82f6;">${modelo}</h3>`;
+    if (prepago > 0) {
+      html += `<p style="margin:0 0 12px 0;font-size:0.85rem;color:#94a3b8;">Precio Telcel prepago: <b>$${prepago.toLocaleString('es-MX')}</b></p>`;
+    }
+    html += `<p style="margin:0 0 8px 0;font-size:0.85rem;font-weight:600;color:#e2e8f0;">Financiamiento en plan Telcel Libre:</p>`;
+
+    let count = 0;
+    allPlans.forEach(plan => {
+      const val = item[plan.col];
+      if (val && String(val).trim() !== '') {
+        count++;
+        const pv = String(val).trim().toUpperCase();
+        const pp = parsePrice(val);
+        let label = '';
+        if (pp === 0 || pv === 'INCLUIDO' || pv === '0' || pv === '$0') {
+          label = `<b>${plan.nombre}:</b> Equipo <span style="color:#22c55e;font-weight:bold;">INCLUIDO</span> (sin costo inicial).`;
+        } else {
+          const m = pp / 24;
+          label = `<b>${plan.nombre}:</b><br>Pago inicial: $${pp.toLocaleString('es-MX')} &nbsp;·&nbsp; Financiamiento: $${m.toLocaleString('es-MX', { maximumFractionDigits: 2 })} x 24 meses.`;
+        }
+        html += `<p style="font-size:0.8rem;margin:6px 0;padding:6px 0;border-bottom:1px solid #1e3a5f;color:#cbd5e1;">${label}</p>`;
+      }
+    });
+    if (!count) html += '<p style="font-size:0.8rem;color:#888;">Sin información de planes para este modelo.</p>';
+    html += `</div>`;
+    html += `<p style="font-size:0.78rem;color:#94a3b8;margin-top:4px;"><i>Cotización tentativa. El Experto confirma accediendo al sistema.</i></p>`;
     this.addBotMessage(html);
 
-    await this._timer(4000);
-    this.addBotMessage('Con la asesoría de Efraín, él te confirmará la cotización final y te dirá qué plan conviene más. ¡Pide tu asesoría!');
+    await this._timer(1500);
+    this.addBotMessage('¿Querés que el Experto te haga la cotización final con todos los detalles?');
     this.renderOptions([
-      { label: 'Pedir cotización final con Efraín', action: 'request_efrain' },
-      { label: 'Ver otros planes para este equipo', action: 'budget_again' },
-      { label: 'Buscar otro equipo', action: 'custom_search' },
+      { label: '💼 Cotizar con el Experto', action: 'request_efrain' },
+      { label: 'Ver otro equipo', action: 'go_promotions' },
+      { label: '📱 Hablar por WhatsApp con el Experto', action: 'whatsapp_efrain' },
     ]);
   }
 
   handleUnknown() {
-    this.addBotMessage('No entendí bien. Te comunico con Efraín para que te atienda personalmente.');
+    this.playNode('unknown');
     this.updateChat('status', 'awaiting_agent');
     this.addSystemMessage('Chat marcado para atención del agente.');
   }
@@ -346,3 +356,4 @@ class BotEngine {
 }
 
 module.exports = BotEngine;
+module.exports.reloadWorkflow = loadWorkflow;

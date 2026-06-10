@@ -7,7 +7,7 @@
     <meta name="description" content="CLAUDIO, tu asistente virtual experto en Telcel. Cotiza los mejores equipos y planes.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="/css/styles.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.8.1/socket.io.min.js"></script>
@@ -16,8 +16,8 @@
     <div class="chatbot-wrapper">
         <header class="chat-header">
             <div class="chat-header-info">
-                <div class="bot-avatar">
-                    <i class="fa-solid fa-robot"></i>
+                <div class="bot-avatar" style="background: none;">
+                    <img src="https://expertotelcel.com/wp-content/uploads/experto-telcel-superman-1.jpg" alt="Efraín" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: center 15%;">
                     <div class="online-indicator"></div>
                 </div>
                 <div class="bot-details">
@@ -41,6 +41,10 @@
         <footer class="chat-input-area">
             <div class="chat-options" id="chat-options"></div>
             <form id="chat-form" class="chat-form">
+                <label class="chat-attach-btn" title="Enviar imagen">
+                    <i class="fa-solid fa-paperclip"></i>
+                    <input type="file" id="chat-image-input" accept="image/png,image/jpeg,image/webp" style="display:none;">
+                </label>
                 <input type="text" id="chat-input" placeholder="Escribe un mensaje..." autocomplete="off" disabled>
                 <button type="submit" id="chat-submit" disabled>
                     <i class="fa-solid fa-paper-plane"></i>

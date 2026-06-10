@@ -19,7 +19,7 @@ let state = {
 };
 
 // URL del CSV
-const CSV_URL = 'Tabla de promociones para CLAUDIO - V5_6-26_Promociones_POSPAGO_limpio.csv.csv';
+const CSV_URL = '/assets/tabla_de_promociones.csv';
 
 // Iniciar Chatbot
 async function init() {
@@ -428,22 +428,17 @@ function showPlansForBudget(budget) {
     if (budget === 'low') {
         planes = [
             { nombre: "LIBRE 2 ($319)", col: "LIBRE2_$319" },
-            { nombre: "ULTRA 3 ($349)", col: "ULTRA3_$349" },
             { nombre: "LIBRE 3 ($399)", col: "LIBRE3_$399" },
-            { nombre: "ULTRA 4 ($449)", col: "ULTRA4_$449" },
             { nombre: "LIBRE 4 ($499)", col: "LIBRE4_$499" }
         ];
     } else if (budget === 'medium') {
         planes = [
-            { nombre: "ULTRA 5 ($549)", col: "ULTRA5_$549" },
             { nombre: "LIBRE 5 ($599)", col: "LIBRE5_$599" },
             { nombre: "LIBRE 6 ($699)", col: "LIBRE6_$699" },
-            { nombre: "ULTRA 7 ($749)", col: "ULTRA7_$749" },
             { nombre: "LIBRE 7 ($799)", col: "LIBRE7_$799" }
         ];
     } else {
         planes = [
-            { nombre: "ULTRA 9 ($949)", col: "ULTRA9_$949" },
             { nombre: "LIBRE 9 ($999)", col: "LIBRE9_$999" },
             { nombre: "LIBRE 12 ($1299)", col: "LIBRE12_$1299" },
             { nombre: "ILIMITADO ($1349)", col: "ILIMITADO_$1349" },

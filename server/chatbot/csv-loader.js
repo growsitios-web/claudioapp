@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const Papa = require('papaparse');
 
-const CSV_PATH = path.join(__dirname, '..', '..', 'Tabla de promociones para CLAUDIO - V5_6-26_Promociones_POSPAGO_limpio.csv.csv');
+const CSV_PATH = path.join(__dirname, '..', '..', 'assets', 'tabla_de_promociones.csv');
 
 let cache = { data: [], lastLoaded: null };
 

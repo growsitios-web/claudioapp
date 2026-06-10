@@ -6,7 +6,7 @@
     <title>CLAUDIO Admin - Login</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="/css/admin.css">
 </head>
@@ -14,7 +14,25 @@
     <div class="login-container">
         <div class="login-card">
             <div class="login-header">
-                <i class="fa-solid fa-robot login-icon"></i>
+                <div class="login-orb">
+                  <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                      <linearGradient id="orbGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#4f9eff"/>
+                        <stop offset="55%" stop-color="#6366f1"/>
+                        <stop offset="100%" stop-color="#8b5cf6"/>
+                      </linearGradient>
+                      <radialGradient id="orbGlow" cx="35%" cy="30%" r="60%">
+                        <stop offset="0%" stop-color="rgba(255,255,255,0.45)"/>
+                        <stop offset="60%" stop-color="rgba(255,255,255,0)"/>
+                      </radialGradient>
+                    </defs>
+                    <circle cx="32" cy="32" r="28" fill="url(#orbGrad)"/>
+                    <circle cx="32" cy="32" r="28" fill="url(#orbGlow)"/>
+                    <path d="M40 22 Q32 18 26 24 Q20 30 22 38 Q24 46 32 46 Q38 46 42 42" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" fill="none" opacity="0.95"/>
+                    <circle cx="32" cy="32" r="32" fill="none" stroke="rgba(79,158,255,0.3)" stroke-width="0.5" class="orb-pulse"/>
+                  </svg>
+                </div>
                 <h1>CLAUDIO Admin</h1>
                 <p>Panel de atención al cliente</p>
             </div>

@@ -1,7 +1,7 @@
 :root {
-    --primary-color: #002855; /* Telcel Dark Blue */
-    --secondary-color: #00a4e4; /* Telcel Light Blue */
-    --accent-color: #e2001a; /* Telcel Red */
+    --primary-color: #020024; /* Expertotelcel Dark Blue */
+    --secondary-color: #2563eb; /* Expertotelcel Blue */
+    --accent-color: #cf2e2e; /* Expertotelcel Red */
     --bg-color: #f4f7f6;
     --chat-bg: #ffffff;
     --text-main: #333333;
@@ -10,7 +10,7 @@
     --user-msg-bg: var(--primary-color);
     --user-msg-text: #ffffff;
     --border-color: #e0e0e0;
-    --font-family: 'Inter', sans-serif;
+    --font-family: 'Poppins', sans-serif;
     --shadow-sm: 0 4px 6px rgba(0,0,0,0.05);
     --shadow-md: 0 10px 20px rgba(0,0,0,0.1);
     --radius-lg: 16px;
@@ -216,7 +216,7 @@ body {
 }
 .rich-card a.card-btn:hover,
 .rich-card button.card-btn:hover {
-    background: #008pc8;
+    background: #1d4ed8;
 }
 
 /* Form Inline */
@@ -350,6 +350,83 @@ body {
 #chat-submit:disabled {
     background: #cbd5e1;
     cursor: not-allowed;
+}
+
+.chat-attach-btn {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    background: #f1f5f9;
+    color: #64748b;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s, transform 0.2s;
+    flex-shrink: 0;
+    font-size: 0.95rem;
+}
+.chat-attach-btn:hover {
+    background: var(--secondary-color);
+    color: #fff;
+    transform: scale(1.05);
+}
+
+/* Image bubble */
+.msg-img-wrap {
+    max-width: 220px;
+    border-radius: 12px;
+    overflow: hidden;
+    display: block;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+    cursor: zoom-in;
+}
+.msg-img-wrap img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 260px;
+    object-fit: cover;
+}
+
+/* Image preview before sending */
+.image-preview-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    background: #f1f5f9;
+    border-radius: 12px;
+    margin-bottom: 8px;
+    font-size: 0.85rem;
+    color: #475569;
+}
+.image-preview-bar img {
+    width: 40px; height: 40px;
+    border-radius: 8px;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+.image-preview-bar .preview-info { flex: 1; min-width: 0; }
+.image-preview-bar .preview-cancel {
+    background: none; border: none; color: #cf2e2e;
+    cursor: pointer; padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 0.85rem;
+}
+.image-preview-bar .preview-cancel:hover { background: rgba(207, 46, 46, 0.1); }
+
+/* Lightbox */
+.img-lightbox {
+    position: fixed; inset: 0;
+    background: rgba(0, 0, 0, 0.85);
+    z-index: 999998;
+    display: flex; align-items: center; justify-content: center;
+    cursor: zoom-out;
+    animation: fadeIn 0.2s ease;
+}
+.img-lightbox img {
+    max-width: 92vw;
+    max-height: 92vh;
+    border-radius: 8px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
 }
 
 /* Animations */
