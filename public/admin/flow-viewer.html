@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>CLAUDIO — Flujo del chatbot</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Poppins', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0a192f;
+      color: #e2e8f0;
+      padding: 24px;
+    }
+    h1 {
+      color: #3b82f6;
+      margin: 0 0 8px;
+      font-size: 22px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .sub { color: #94a3b8; font-size: 13px; margin-bottom: 24px; }
+    .sub code { background:#020c1b; padding:2px 6px; border-radius:4px; color:#fbbf24; font-size:12px; }
+    .container { max-width: 1200px; margin: 0 auto; }
+    .diagram-wrap {
+      background: #112240;
+      border: 1px solid #1e3a5f;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 32px;
+      overflow-x: auto;
+    }
+    .node {
+      background: #020c1b;
+      border: 1px solid #1e3a5f;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+    .node-title {
+      color: #3b82f6;
+      font-weight: 600;
+      font-size: 14px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .node-title .badge {
+      background: rgba(59, 130, 246, 0.15);
+      color: #93c5fd;
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-weight: 500;
+    }
+    .node-msg {
+      color: #cbd5e1;
+      font-size: 13px;
+      line-height: 1.5;
+      margin: 4px 0 8px 0;
+      padding-left: 12px;
+      border-left: 2px solid #1e3a5f;
+    }
+    .options { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .option {
+      background: rgba(59, 130, 246, 0.1);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      color: #93c5fd;
+      padding: 4px 10px;
+      border-radius: 16px;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .option .arrow { color: #64748b; font-size: 10px; }
+    .option .target { color: #fbbf24; font-family: monospace; font-size: 11px; }
+    .section-title {
+      color: #f59e0b;
+      font-size: 15px;
+      font-weight: 600;
+      margin: 28px 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .mermaid { background: #fff; border-radius: 12px; padding: 16px; }
+    .back-link {
+      display: inline-flex; align-items: center; gap: 6px;
+      color: #3b82f6; text-decoration: none; font-size: 13px;
+      margin-bottom: 16px;
+    }
+    .back-link:hover { color: #93c5fd; }
+    .legend {
+      display: flex; flex-wrap: wrap; gap: 16px;
+      font-size: 12px; color: #94a3b8; margin-bottom: 16px;
+    }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+    .empty { color: #64748b; font-style: italic; }
+    .error {
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      color: #f87171;
+      padding: 14px;
+      border-radius: 8px;
+      margin: 20px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <a href="/admin/dashboard.html" class="back-link"><i class="fa-solid fa-arrow-left"></i> Volver al dashboard</a>
+
+    <h1><i class="fa-solid fa-diagram-project"></i> Flujo del chatbot CLAUDIO</h1>
+    <div class="sub">
+      Vista visual del flujo actual basado en <code>server/workflows/default.json</code>.
+      Para editar, modificar el JSON desde el dashboard (próximamente) o directamente en el archivo del servidor.
+    </div>
+
+    <div class="legend">
+      <div class="legend-item"><span class="legend-dot" style="background:#3b82f6;"></span>Nodo / paso</div>
+      <div class="legend-item"><span class="legend-dot" style="background:#fbbf24;"></span>Acción → próximo nodo</div>
+      <div class="legend-item"><span class="legend-dot" style="background:#ef4444;"></span>Termina chat / handoff a humano</div>
+    </div>
+
+    <div class="section-title"><i class="fa-solid fa-sitemap"></i> Diagrama de flujo</div>
+    <div class="diagram-wrap">
+      <div class="mermaid">
+graph TD
+  S([start<br/>Bienvenida CLAUDIO]) --> W{welcome<br/>¿Primera vez o<br/>chat activo?}
+  W -->|Primera vez| FT{first_time<br/>¿En qué te puedo ayudar?}
+  W -->|Ya hay un chat activo| EX{existing_chat<br/>¿Te sigo atendiendo?}
+  EX -->|Sígueme atendiendo| PR
+  EX -->|Espero a Efraín| WE{wait_efrain<br/>¿Te platico promos<br/>mientras esperás?}
+  WE -->|Sí, platícame| PR
+  WE -->|No, esperaré| WO((awaiting_agent))
+  FT -->|Equipo / Renovación /<br/>Línea / Portabilidad| CL[capture_lead<br/>Pide nombre + email]
+  FT -->|Necesito tu ayuda /<br/>Platicar con alguien| IN((Texto libre<br/>handoff humano))
+  CL --> LF[Form: nombre + correo<br/>+ confirmación de datos]
+  LF -->|Sí, son correctos| CF[confirm_lead<br/>Mail enviado + extras]
+  LF -->|No, corregir| CL
+  CF --> PR[promotions<br/>Buscador de promociones]
+  PR -->|Apple / Samsung / Motorola /<br/>Xiaomi / Honor| SR[Buscar marca en CSV]
+  PR -->|Escribir otro| TX[Input texto libre]
+  TX --> SR
+  SR -->|Encontró modelos| BU{¿Presupuesto<br/>al mes?}
+  SR -->|No encontró| TX
+  BU -->|Menos de $500| PL_L[Mostrar LIBRE 2/3/4]
+  BU -->|De $500 a $800| PL_M[Mostrar LIBRE 5/6/7]
+  BU -->|Más de $800| PL_H[Mostrar LIBRE 9/12 +<br/>ILIMITADO + VIP]
+  PL_L --> CT{¿Cotizar con Efraín?<br/>¿Otros planes? ¿Otro equipo?}
+  PL_M --> CT
+  PL_H --> CT
+  CT -->|Pedir cotización| RQ((awaiting_agent))
+  CT -->|Otros planes| BU
+  CT -->|Otro equipo| PR
+
+  classDef start fill:#dbeafe,stroke:#3b82f6,color:#1e3a8a,stroke-width:2px;
+  classDef step fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e;
+  classDef action fill:#fef3c7,stroke:#f59e0b,color:#78350f;
+  classDef terminal fill:#fecaca,stroke:#ef4444,color:#7f1d1d;
+  class S start;
+  class W,EX,WE,FT,CL,CF,PR,BU,CT step;
+  class LF,SR,TX,PL_L,PL_M,PL_H action;
+  class WO,RQ,IN terminal;
+      </div>
+    </div>
+
+    <div class="section-title"><i class="fa-solid fa-list"></i> Detalle de cada nodo (textos literales + opciones)</div>
+    <div id="nodes-list"><div class="empty">Cargando flujo...</div></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script>
+    mermaid.initialize({ startOnLoad: true, theme: 'default' });
+
+    const token = sessionStorage.getItem('claudio_admin_token') || localStorage.getItem('claudio_admin_token');
+
+    async function loadWorkflow() {
+      const container = document.getElementById('nodes-list');
+      try {
+        const res = await fetch('/api/admin/workflow', {
+          headers: { Authorization: 'Bearer ' + token },
+        });
+        if (!res.ok) {
+          if (res.status === 401 || res.status === 403) {
+            container.innerHTML = '<div class="error">Sesión expirada. <a href="/admin/login.html" style="color:#fbbf24">Vuelve a iniciar sesión</a>.</div>';
+            return;
+          }
+          throw new Error('HTTP ' + res.status);
+        }
+        const workflow = await res.json();
+        renderNodes(workflow);
+      } catch (err) {
+        container.innerHTML = '<div class="error">No se pudo cargar el flujo: ' + err.message + '</div>';
+      }
+    }
+
+    function renderNodes(workflow) {
+      const container = document.getElementById('nodes-list');
+      container.innerHTML = '';
+      Object.entries(workflow).forEach(([key, node]) => {
+        const div = document.createElement('div');
+        div.className = 'node';
+        const stepBadge = node.step ? `<span class="badge">step ${node.step}</span>` : '';
+        const allMsgs = [
+          ...(node.messages || []),
+          ...(node.messages_primera_vez || []).map(m => ({ ...m, _tag: 'solo si "Primera vez"' })),
+          ...(node.messages_after || []).map(m => ({ ...m, _tag: 'mensaje siguiente' })),
+        ];
+        const msgsHtml = allMsgs.map(m => {
+          const tag = m._tag ? ` <em style="color:#f59e0b;font-size:11px">(${m._tag})</em>` : '';
+          return `<div class="node-msg">${m.text}${tag}</div>`;
+        }).join('');
+        const optsHtml = (node.options || []).map(o =>
+          `<span class="option">${o.label} <span class="arrow">→</span> <span class="target">${o.action}</span></span>`
+        ).join('');
+        div.innerHTML = `
+          <div class="node-title"><i class="fa-solid fa-circle-dot"></i> ${key} ${stepBadge}</div>
+          ${msgsHtml || '<div class="empty">(sin mensajes definidos)</div>'}
+          ${optsHtml ? `<div class="options">${optsHtml}</div>` : ''}
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    loadWorkflow();
+  </script>
+</body>
+</html>

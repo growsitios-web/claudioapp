@@ -1,0 +1,90 @@
+{
+  "start": {
+    "messages": [
+      { "text": "¡Bienvenido/a!<br>Te escribe <b>CLAUDIO</b>, asistente del Experto Telcel.<br><a href='https://expertotelcel.com' target='_blank'>expertotelcel.com</a><br>El Experto tiene más de 16 años sirviendo a sus clientes en plan de renta mensual. ¡Gracias por tu contacto!", "delay": 2500 },
+      { "text": "Tenme paciencia, tengo pocos días que me acaban de implementar y es normal que tenga errores. El Experto te dará la información correcta. Lo que sí te confirmo es que todos los días me estoy reinventando y cada vez seré más experto en todo lo de Telcel.", "delay": 2000 }
+    ]
+  },
+  "welcome": {
+    "step": 2,
+    "messages": [{ "text": "¿Es la primera vez que me contactas o ya tenemos un chat activo?" }],
+    "options": [
+      { "label": "Primera vez", "action": "first_time" },
+      { "label": "Ya hay un chat activo", "action": "existing_chat" }
+    ]
+  },
+  "existing_chat": {
+    "step": 3,
+    "messages": [{ "text": "¿Quieres que yo te siga atendiendo o prefieres que el Experto te atienda?" }],
+    "options": [
+      { "label": "Sígueme atendiendo", "action": "go_promotions" },
+      { "label": "Espero al Experto", "action": "wait_efrain" },
+      { "label": "📱 Hablar por WhatsApp con el Experto", "action": "whatsapp_efrain" }
+    ]
+  },
+  "wait_efrain": {
+    "messages": [{ "text": "Por el momento, si gustas, ¿te puedo ir platicando de promociones?" }],
+    "options": [
+      { "label": "Sí, platícame", "action": "go_promotions" },
+      { "label": "No, esperaré", "action": "wait_only" },
+      { "label": "📱 Hablar por WhatsApp con el Experto", "action": "whatsapp_efrain" }
+    ]
+  },
+  "whatsapp_efrain": {
+    "messages": [
+      { "text": "¡Claro! Aquí tienes el WhatsApp directo del <b>Experto</b>:<br><br>📱 <a href='https://wa.me/5214436860710' target='_blank' style='display:inline-block;background:#25D366;color:#fff;padding:10px 18px;border-radius:24px;font-weight:600;text-decoration:none;'>Abrir WhatsApp con el Experto</a><br><br>Mándale tu consulta y te responderá lo antes posible. ¡Mientras tanto puedo seguir ayudándote por aquí!" }
+    ],
+    "options": [
+      { "label": "Ver promociones aquí", "action": "go_promotions" },
+      { "label": "Esperar al Experto", "action": "wait_only" }
+    ]
+  },
+  "first_time": {
+    "step": 4,
+    "messages": [{ "text": "¿En qué te puedo ayudar hoy?" }],
+    "options": [
+      { "label": "Quiero un equipo con plan (Primera vez)", "action": "type_primera_vez" },
+      { "label": "Actualizar mi plan (Renovación)", "action": "type_renovacion" },
+      { "label": "Línea adicional", "action": "type_adicional" },
+      { "label": "Portabilidad", "action": "type_portabilidad" },
+      { "label": "Necesito tu ayuda", "action": "type_ayuda" },
+      { "label": "Quiero platicar con alguien", "action": "type_platicar" }
+    ]
+  },
+  "capture_lead": {
+    "step": 5,
+    "messages": [{ "text": "¡Excelente! Con gusto te ayudo a encontrar el plan y equipo perfecto.<br>Para darte seguimiento personalizado, necesito tu nombre y correo electrónico.<br>*(No avanzo sin estos datos — son para que el Experto pueda darte atención completa)*" }]
+  },
+  "confirm_lead": {
+    "step": 7,
+    "messages": [
+      { "text": "¡Listo! Te acabo de enviar un correo a {email}<br>Por favor contesta ese correo para continuar — es rápido y muy importante.<br><br>¿Por qué? Así puedo:<br>- Avisarte cuando el Experto esté disponible.<br>- Enviarte promociones.<br>- Retomar la conversación.<br>*(¡Revisa tu spam por si acaso!)*", "delay": 3000 }
+    ],
+    "messages_primera_vez": [
+      { "text": "Al ser la primera vez que contratas un plan Telcel, es normal que al principio autorice poco crédito. Con el tiempo y pagos puntuales te dará más financiamiento.", "delay": 1500 }
+    ],
+    "messages_after": [
+      { "text": "Por el momento, si gustas, te puedo mostrar promociones de equipos. Toma en cuenta que es información tentativa — el Experto confirma los números exactos accediendo al sistema.", "delay": 2000 }
+    ]
+  },
+  "promotions": {
+    "step": 8,
+    "messages": [
+      { "text": "Te invito a mis canales:<br>- <a href='https://chat.whatsapp.com/FQltBoPducG3aMLyadGU3g' target='_blank'>Grupo de WhatsApp (766+ miembros)</a><br>- <a href='https://whatsapp.com/channel/0029VaGm9Y14dTnGvkjVLl2a' target='_blank'>Canal WhatsApp</a><br>- <a href='https://t.me/expertotelcelfans' target='_blank'>Grupo Telegram</a>", "delay": 3000 },
+      { "text": "Te comparto 2 opciones para ver TODAS las promociones:<br>1. <b>WEB:</b> <a href='https://expertotelcel.com/tabladepromociones/' target='_blank'>expertotelcel.com</a><br>2. <b>HTML:</b> <a href='https://claudio.efrain-e3e.workers.dev/promatablas' target='_blank'>Versión HTML</a>", "delay": 2500 },
+      { "text": "¿Qué marca te interesa? Selecciona una opción o escribe lo que buscas:" }
+    ],
+    "options": [
+      { "label": "Apple / iPhone", "action": "search_apple" },
+      { "label": "Samsung", "action": "search_samsung" },
+      { "label": "Motorola", "action": "search_motorola" },
+      { "label": "Xiaomi", "action": "search_xiaomi" },
+      { "label": "Honor", "action": "search_honor" },
+      { "label": "Escribir otro modelo", "action": "custom_search" },
+      { "label": "📱 Hablar por WhatsApp con el Experto", "action": "whatsapp_efrain" }
+    ]
+  },
+  "unknown": {
+    "messages": [{ "text": "No entendí bien. Te comunico con el Experto para que te atienda personalmente." }]
+  }
+}
