@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CLAUDIO Admin - Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body class="dashboard-body">
+    <nav class="admin-nav">
+        <div class="nav-left">
+            <i class="fa-solid fa-robot nav-logo"></i>
+            <span class="nav-title">CLAUDIO Admin</span>
+            <span class="nav-badge" id="pending-badge">0</span>
+        </div>
+        <div class="nav-right">
+            <span class="nav-agent" id="nav-agent-name"></span>
+            <button id="reload-promo-btn" class="nav-btn" title="Recargar promociones del CSV"><i class="fa-solid fa-rotate"></i></button>
+            <button id="logout-btn" class="nav-btn"><i class="fa-solid fa-right-from-bracket"></i></button>
+        </div>
+    </nav>
+
+    <div class="dashboard-layout">
+        <!-- Chat List -->
+        <aside class="chat-list-panel">
+            <div class="chat-list-tabs">
+                <button class="tab-btn active" data-status="awaiting_agent">Pendientes <span id="tab-pending-count">0</span></button>
+                <button class="tab-btn" data-status="active,agent_active">Activos <span id="tab-active-count">0</span></button>
+                <button class="tab-btn" data-status="closed">Cerrados</button>
+            </div>
+            <div class="chat-list-search">
+                <i class="fa-solid fa-search"></i>
+                <input type="text" id="chat-search" placeholder="Buscar...">
+            </div>
+            <div class="chat-list" id="chat-list">
+                <div class="chat-list-empty">Cargando chats...</div>
+            </div>
+        </aside>
+
+        <!-- Chat Detail -->
+        <main class="chat-detail-panel">
+            <div id="chat-placeholder" class="chat-placeholder">
+                <i class="fa-solid fa-comments"></i>
+                <p>Selecciona un chat para ver la conversación</p>
+            </div>
+
+            <div id="chat-active" class="chat-active" style="display:none;">
+                <div class="chat-active-header">
+                    <div class="chat-active-info">
+                        <span class="chat-active-name" id="active-chat-name">Chat</span>
+                        <span class="chat-active-status" id="active-chat-status">Activo</span>
+                    </div>
+                    <div class="chat-active-actions">
+                        <button id="action-takeover" class="action-btn primary" style="display:none;">
+                            <i class="fa-solid fa-hand"></i> Tomar
+                        </button>
+                        <button id="action-return" class="action-btn secondary" style="display:none;">
+                            <i class="fa-solid fa-robot"></i> Devolver al bot
+                        </button>
+                        <button id="action-close" class="action-btn danger">
+                            <i class="fa-solid fa-xmark"></i> Cerrar
+                        </button>
+                    </div>
+                </div>
+                <div class="chat-active-messages" id="active-chat-messages">
+                    <div class="chat-list-empty">No hay mensajes aún</div>
+                </div>
+                <div class="chat-active-input">
+                    <div class="typing-indicator-small" id="user-typing" style="display:none;">
+                        <span>El usuario está escribiendo</span>
+                    </div>
+                    <div class="chat-active-input-row">
+                        <input type="text" id="agent-input" placeholder="Escribe tu respuesta como agente..." disabled>
+                        <button id="agent-send" class="action-btn primary" disabled>
+                            <i class="fa-solid fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Audio notification -->
+    <audio id="notification-sound" preload="auto">
+        <source src="data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACAf39/f4B/f3+AgH9/f3+AgH9/f3+AgICAgICAgIGBgYGBgYGBgoKCgoKCgoKCgoODg4ODg4ODg4SEhISEhISFhYWFhYWFhYWGhoaGhoaGhoaHh4eHh4eIiIiIiIiIiIiJiYmJiYmJiYqKioqKioqKioqLi4uLi4uLi4yMjIyMjIyMjY2NjY2NjY2Njo6Ojo6Ojo6Oj4+Pj4+Pj4+QkJCQkJCQkJCRkZGRkZGRkZGSkpKSkpKSkpKSk5OTk5OTk5OUlJSUlJSUlJSVlZWVlZWVlZWWlpaWlpaWlpaXl5eXl5eXl5eYmJiYmJiYmJiZmZmZmZmZmZmampqampqampqbm5ubm5ubm5ubnJycnJycnJydnZ2dnZ2dnZ2enp6enp6enp6fn5+fn5+fn5+goKCgoKCgoKChoaGhoaGhoaGioqKioqKioqKjo6Ojo6Ojo6OkpKSkpKSkpKSlpaWlpaWlpaWmpqampqampqanp6enp6enp6eoqKioqKioqKipqampqampqamqqqqqqqqqqqqrq6urq6urq6usrKysrKysrKytra2tra2tra2urq6urq6urq6vr6+vr6+vr6+wsLCwsLCwsLCxsbGxsbGxsbGysrKysrKysrKzs7Ozs7Ozs7O0tLS0tLS0tLS1tbW1tbW1tbW2tra2tra2tra3t7e3t7e3t7e4uLi4uLi4uLi5ubm5ubm5ubm6urq6urq6urq7u7u7u7u7u7u8vLy8vLy8vLy9vb29vb29vb2+vr6+vr6+vr6/v7+/v7+/v7/AwMDAwMDAwMDBwcHBwcHBwcHCwsLCwsLCwsLCw8PDw8PDw8PDxMTExMTExMTExcXFxcXFxcXFxsbGxsbGxsbGx8fHx8fHx8fHyMjIyMjIyMjIycnJycnJycnJysrKysrKysrKy8vLy8vLy8vLzMzMzMzMzMzMzc3Nzc3Nzc3Nzs7Ozs7Ozs7Oz8/Pz8/Pz8/P0NDQ0NDQ0NDQ0dHR0dHR0dHR0tLS0tLS0tLS0tPT09PT09PT09TU1NTU1NTU1NXV1dXV1dXV1dbW1tbW1tbW1tfX19fX19fX19jY2NjY2NjY2NnZ2dnZ2dnZ2dra2tra2tra2tvb29vb29vb29zc3Nzc3Nzc3N3d3d3d3d3d3d7e3t7e3t7e3t/f39/f39/f39/g4ODg4ODg4ODh4eHh4eHh4eHi4uLi4uLi4uLj4+Pj4+Pj4+Pk5OTk5OTk5OTl5eXl5eXl5eXm5ubm5ubm5ubn5+fn5+fn5+fo6Ojo6Ojo6Ojp6enp6enp6enq6urq6urq6urr6+vr6+vr6+vs7Ozs7Ozs7Ozt7e3t7e3t7e3u7u7u7u7u7u7v7+/v7+/v7+/w8PDw8PDw8PDx8fHx8fHx8fHy8vLy8vLy8vLz8/Pz8/Pz8/P09PT09PT09PT19fX19fX19fX29vb29vb29vb39/f39/f39/f4+Pj4+Pj4+Pj5+fn5+fn5+fn6+vr6+vr6+vr7+/v7+/v7+/v8/Pz8/Pz8/Pz9/f39/f39/f3+/v7+/v7+/v7///////8=">
+    </audio>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.8.1/socket.io.min.js"></script>
+    <script src="/js/admin-client.js"></script>
+</body>
+</html>
